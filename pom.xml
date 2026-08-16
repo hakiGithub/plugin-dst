@@ -103,6 +103,11 @@
                     <source>17</source>
                     <target>17</target>
                     <encoding>UTF-8</encoding>
+                    <!-- 保留方法参数名：子容器注入宿主服务时，Spring 依赖参数名在
+                         instanceQueryService（子容器单例）与 instanceQueryServiceImpl（主容器）
+                         两个候选间按名消歧；缺失 -parameters 会导致 NoUniqueBeanDefinitionException
+                         （平台父 pom 经 spring-boot-starter-parent 默认开启，独立构建需自带） -->
+                    <parameters>true</parameters>
                 </configuration>
             </plugin>
             <!-- 写入 PF4J Manifest -->
