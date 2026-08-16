@@ -1,8 +1,13 @@
-# plugin-dst 工作文区
+# plugin-dst 插件仓库
 
-本仓库是 **dst-admin → GamePlatform plugin-dst 移植**的规划与文档工作区。插件代码本体位于平台仓库 `D:\program\ai\game_platform_manger\backend\plugin-dst`（见 ADR-0001）。本仓库只放 ADR、术语表、风险记录与实施 ticket。
+**dst-admin → GamePlatform plugin-dst 移植**的插件本体仓库：Java 后端（PF4J 插件 JAR，`src/` + `pom.xml`）+ Vue3 前端（`frontend/`，产物输出到 `src/main/resources/ui/`）+ 设计文档（`docs/`）。
 
 开发插件时加载用户级技能 `gameplatform-plugin-dev`（平台插件开发权威文档）。
+
+构建：
+- 后端：`mvn package`（需先在平台仓库 `backend/` 下 `mvn -pl api,plugin install -DskipTests` 安装 provided 依赖到本地仓库）
+- 前端：`cd frontend && npm install && npm run build`（产物进 `src/main/resources/ui/`，再 `mvn package` 打入 jar）
+- 部署：jar 放入平台 `plugins/`，或用平台 `scripts/deploy-plugin.sh` 热部署
 
 ## Agent skills
 
