@@ -51,6 +51,7 @@ export interface TaskVO {
   resultSummary: string | null
   errorMessage: string | null
   progress: number | null
+  progressMessage?: string | null
 }
 
 export function getQueryResult(taskId: string) {
@@ -110,8 +111,10 @@ export function removePlayerEntry(instanceId: number, type: 'admin' | 'block', u
 // ========== Mod 管理 ==========
 
 export interface ModEntry {
-  workshopId: string
+  /** modoverrides.lua 原始键（workshop-<id> 或特殊键 client_mods_disabled） */
+  key: string
   enabled: boolean
+  configurationOptions: Record<string, any> | null
   title: string | null
 }
 
@@ -125,6 +128,50 @@ export function saveMods(instanceId: number, shard: 'master' | 'caves', mods: Mo
 
 export function queryWorkshop(ids: string) {
   return get<Record<string, string>>('/mods/workshop', { ids })
+}
+
+export interface WorkshopItem {
+  id: string
+  title: string | null
+  previewUrl: string | null
+  fileSize: number | null
+  subscriptions: number | null
+  description: string | null
+}
+
+/** 文本搜索工坊（需实例配置 dst.steamApiKey） */
+export function searchWorkshop(instanceId: number, text: string, page = 1, pageSize = 20) {
+  return get<{ total: number; rows: WorkshopItem[] }>('/mods/search', { instanceId, text, page, pageSize })
+}
+
+/** 提交工坊 mod 下载任务，返回 taskId */
+export function submitModDownload(instanceId: number, modId: string) {
+  return post<string>('/mods/download', { instanceId, modId })
+}
+
+export function getModDownloadTask(taskId: string) {
+  return get<TaskVO>(`/mods/download/${taskId}`)
+}
+
+export interface ConfigurationOption {
+  name: string
+  label: string
+  hover: string
+  options: { description: string; data: any; hover: string }[] | null
+  defaultValue: any
+}
+
+export function getModConfigStructure(instanceId: number, shard: 'master' | 'caves', modId: string) {
+  return get<ConfigurationOption[]>('/mods/config-structure', { instanceId, shard, modId })
+}
+
+export function saveModConfigValue(
+  instanceId: number,
+  shard: 'master' | 'caves',
+  modId: string,
+  values: Record<string, any>
+) {
+  return put<void>('/mods/config-value', { instanceId, shard, modId, values })
 }
 
 // ========== 备份管理 ==========

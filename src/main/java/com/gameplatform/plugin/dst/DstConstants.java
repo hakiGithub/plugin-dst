@@ -74,4 +74,61 @@ public final class DstConstants {
     public static String serverLog(String clusterName, String shard) {
         return clusterDir(clusterName) + "/" + shard + "/server_log.txt";
     }
+
+    // ========== serverfiles（游戏安装目录，相对 /data） ==========
+
+    /** LGSM 游戏安装目录相对 /data 的前缀 */
+    public static final String SERVERFILES_BASE = "serverfiles/";
+
+    /** 插件自有临时目录（工坊下载中转，相对 /data） */
+    public static final String PLUGIN_TMP_BASE = "dst_plugin/ugc_tmp/";
+
+    /** DST 创意工坊 app id */
+    public static final String WORKSHOP_APP_ID = "322330";
+
+    /** 分片标识 → 集群内目录名（master/caves → Master/Caves；非法抛参数异常） */
+    public static String shardDir(String shard) {
+        if ("master".equalsIgnoreCase(shard)) {
+            return SHARD_MASTER;
+        }
+        if ("caves".equalsIgnoreCase(shard)) {
+            return SHARD_CAVES;
+        }
+        throw new IllegalArgumentException("无效的分片标识: " + shard);
+    }
+
+    /** 游戏 UGC 根：serverfiles/ugc_mods/&lt;cluster&gt;（对齐 DMP &lt;install&gt;/ugc_mods/&lt;cluster&gt;，R6 实测项） */
+    public static String ugcModsRoot(String clusterName) {
+        return SERVERFILES_BASE + "ugc_mods/" + clusterName;
+    }
+
+    /** 分片 UGC mod 内容根目录（…/content/&lt;app&gt;） */
+    public static String ugcContentDir(String clusterName, String shardDir) {
+        return ugcModsRoot(clusterName) + "/" + shardDir + "/content/" + WORKSHOP_APP_ID;
+    }
+
+    /** 分片 UGC mod 内容目录 */
+    public static String ugcModDir(String clusterName, String shardDir, String modId) {
+        return ugcContentDir(clusterName, shardDir) + "/" + modId;
+    }
+
+    /** 分片 UGC acf 文件（游戏识别手动下载内容的关键，R6 实测项） */
+    public static String ugcAcf(String clusterName, String shardDir) {
+        return ugcModsRoot(clusterName) + "/" + shardDir + "/appworkshop_" + WORKSHOP_APP_ID + ".acf";
+    }
+
+    /** 非 UGC 本地 mod 目录 */
+    public static String localModsDir(String modId) {
+        return SERVERFILES_BASE + "mods/workshop-" + modId;
+    }
+
+    /** 工坊下载临时目录（相对 /data；steamcmd force_install_dir 指向它） */
+    public static String ugcTmpRoot(String clusterName) {
+        return PLUGIN_TMP_BASE + clusterName;
+    }
+
+    /** 临时目录的容器内绝对路径（executeCommand 场景） */
+    public static String containerPath(String relativePath) {
+        return "/data/" + relativePath;
+    }
 }

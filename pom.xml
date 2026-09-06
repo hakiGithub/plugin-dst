@@ -78,6 +78,14 @@
             <scope>provided</scope>
         </dependency>
 
+        <!-- LuaJ（ADR-0005：modinfo.lua / modoverrides.lua 解析底座，沙箱执行第三方 Lua；
+             打包进插件 JAR，约 600KB） -->
+        <dependency>
+            <groupId>org.luaj</groupId>
+            <artifactId>luaj-jse</artifactId>
+            <version>3.0.1</version>
+        </dependency>
+
         <!-- Lombok（原平台父 pom 全局提供，独立构建需自带） -->
         <dependency>
             <groupId>org.projectlombok</groupId>
