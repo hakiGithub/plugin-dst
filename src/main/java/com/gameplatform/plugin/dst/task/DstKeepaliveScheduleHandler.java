@@ -1,6 +1,7 @@
 package com.gameplatform.plugin.dst.task;
 
 import com.gameplatform.plugin.dst.service.DstKeepaliveService;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.task.TaskContext;
 import com.gameplatform.plugin.task.TaskPayload;
@@ -24,8 +25,9 @@ public class DstKeepaliveScheduleHandler extends AbstractDstScheduleHandler {
     private final DstKeepaliveService keepaliveService;
 
     public DstKeepaliveScheduleHandler(DstScheduleAdminService scheduleAdmin,
+                                       DstPlayerSamplingEngine samplingEngine,
                                        DstKeepaliveService keepaliveService) {
-        super(scheduleAdmin);
+        super(scheduleAdmin, samplingEngine);
         this.keepaliveService = keepaliveService;
     }
 

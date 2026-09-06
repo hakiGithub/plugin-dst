@@ -4,6 +4,7 @@ import com.gameplatform.plugin.dst.DstConstants;
 import com.gameplatform.plugin.dst.service.DstConsoleService;
 import com.gameplatform.plugin.dst.service.DstIdleTracker;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.service.InstanceFileService;
 import com.gameplatform.plugin.service.InstanceQueryService;
@@ -40,12 +41,13 @@ public class DstAutoResetScheduleHandler extends AbstractDstScheduleHandler {
     private final DstIdleTracker idleTracker;
 
     public DstAutoResetScheduleHandler(DstScheduleAdminService scheduleAdmin,
+                                       DstPlayerSamplingEngine samplingEngine,
                                        DstConsoleService consoleService,
                                        DstInstanceSupport instanceSupport,
                                        InstanceQueryService instanceQueryService,
                                        InstanceFileService instanceFileService,
                                        DstIdleTracker idleTracker) {
-        super(scheduleAdmin);
+        super(scheduleAdmin, samplingEngine);
         this.consoleService = consoleService;
         this.instanceSupport = instanceSupport;
         this.instanceQueryService = instanceQueryService;

@@ -92,21 +92,95 @@ export function getWorldPresets(shard: 'master' | 'caves') {
 
 // ========== 玩家管理 ==========
 
-export function getPlayerList(instanceId: number, type: 'admin' | 'block') {
+export function getPlayerList(instanceId: number, type: 'admin' | 'block' | 'whitelist') {
   return get<string[]>('/players/list', { instanceId, type })
 }
 
-export function savePlayerList(instanceId: number, type: 'admin' | 'block', userIds: string[]) {
+export function savePlayerList(instanceId: number, type: 'admin' | 'block' | 'whitelist', userIds: string[]) {
   return post<void>('/players/list', { instanceId, type, userIds })
 }
 
-export function addPlayerEntry(instanceId: number, type: 'admin' | 'block', userId: string) {
+export function addPlayerEntry(instanceId: number, type: 'admin' | 'block' | 'whitelist', userId: string) {
   return post<void>('/players/entry', { instanceId, type, userId })
 }
 
-export function removePlayerEntry(instanceId: number, type: 'admin' | 'block', userId: string) {
+export function removePlayerEntry(instanceId: number, type: 'admin' | 'block' | 'whitelist', userId: string) {
   return request<void>('/players/entry?instanceId=' + instanceId + '&type=' + type + '&userId=' + encodeURIComponent(userId), { method: 'DELETE' })
 }
+
+// ========== 玩家域查询（ADR-0006） ==========
+
+export interface GanttEntry {
+  uid: string
+  nickname: string
+  prefab: string
+  startTime: number
+  endTime: number
+  durationMs: number
+}
+
+export function getPlayerGantt(instanceId: number, fromTs = 0) {
+  return get<GanttEntry[]>('/players/gantt', { instanceId, fromTs })
+}
+
+export interface StatPoint {
+  ts: number
+  onlineCount: number
+}
+
+export interface OnlineTimeEntry {
+  uid: string
+  nickname: string
+  onlineMs: number
+}
+
+export function getPlayerStatistics(instanceId: number, fromTs = 0, granularityMinutes = 30) {
+  return get<{ countSeries: StatPoint[]; onlineTime: OnlineTimeEntry[] }>('/players/statistics',
+    { instanceId, fromTs, granularityMinutes })
+}
+
+export interface ChatMessage {
+  time: string
+  type: string
+  uid: string | null
+  nickname: string
+  message: string
+  absoluteTime: string | null
+}
+
+export function getPlayerChat(instanceId: number, lines = 100, needTime = true) {
+  return get<ChatMessage[]>('/players/chat', { instanceId, lines, needTime })
+}
+
+export interface UidMapEntry {
+  uid: string
+  instanceId: number
+  nickname: string
+  lastSeen: number
+}
+
+export function searchUidMap(instanceId: number | undefined, q: string, page = 1, size = 20) {
+  return get<UidMapEntry[]>('/players/uidmap', { instanceId, q, page, size })
+}
+
+export interface SamplingConfig {
+  intervalMinutes: number
+  retentionDays: number
+}
+
+export function getSamplingConfig() {
+  return get<SamplingConfig>('/players/sampling-config')
+}
+
+export function saveSamplingConfig(body: SamplingConfig) {
+  return put<SamplingConfig>('/players/sampling-config', body)
+}
+
+/** 控制台在线玩家查询用（带锚点的格式化输出，前端可解析成表格） */
+export const ONLINE_PLAYERS_LUA =
+  'for i, v in ipairs(TheNet:GetClientTable()) do ' +
+  'print(string.format("playerlist %s [%d] %s <-@dmp@-> %s <-@dmp@-> %s", ' +
+  '99999999, i-1, v.userid, v.name, v.prefab)) end'
 
 // ========== Mod 管理 ==========
 

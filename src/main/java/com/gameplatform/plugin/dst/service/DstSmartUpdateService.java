@@ -5,6 +5,7 @@ import com.gameplatform.plugin.dst.exception.DstPluginException;
 import com.gameplatform.plugin.dst.extension.SmartUpdateResource;
 import com.gameplatform.plugin.dst.extension.SmartUpdateSpec;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport.DstEnv;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.extension.ExtensionClient;
 import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
@@ -77,6 +78,7 @@ public class DstSmartUpdateService {
     private final DstVersionService versionService;
     private final DstConsoleService consoleService;
     private final DstInstanceSupport instanceSupport;
+    private final DstPlayerSamplingEngine samplingEngine;
 
     /** 无人等待循环：instanceId → 复查 future（存在即表示在等待） */
     private final Map<Long, ScheduledFuture<?>> waiters = new ConcurrentHashMap<>();
@@ -166,6 +168,7 @@ public class DstSmartUpdateService {
      */
     public void cleanupInstance(Long instanceId) {
         scheduleAdmin.cleanupAll(instanceId);
+        samplingEngine.cleanupInstance(instanceId);
         findConfig(instanceId).ifPresent(r -> {
             try {
                 extensionClient.deleteById(SmartUpdateResource.class, r.getId());
@@ -213,14 +216,25 @@ public class DstSmartUpdateService {
     }
 
     /**
-     * 在线玩家数（无人判定单一数据源接缝；player-domain/01 落地后切读采样快照）。
-     *
-     * <p>实现：注入 Lua 统计 TheNet:GetClientTable() 中 KU_ 前缀 userid 的条目
-     * （服务端自身条目 userid 非 KU_ 前缀，天然排除，等价 DMP 的 [Host] 剔除）。
+     * 在线玩家数（无人判定）。优先读玩家采样快照（ADR-0007 数据源接缝的落地形态）；
+     * 采样缺失/过期时回退实时控制台查询（引擎未及首轮采样或新实例）。
      *
      * @return 玩家数；查询失败返回 -1（调用方按有人在线保守处理）
      */
     public int countOnlinePlayers(Long instanceId) {
+        int sampled = samplingEngine.latestOnlineCount(instanceId);
+        if (sampled >= 0) {
+            return sampled;
+        }
+        return liveQueryOnlinePlayers(instanceId);
+    }
+
+    /**
+     * 实时控制台查询（采样不可用时的回退通道）：注入 Lua 统计
+     * TheNet:GetClientTable() 中 KU_ 前缀 userid 的条目
+     * （服务端自身条目 userid 非 KU_ 前缀，天然排除，等价 DMP 的 [Host] 剔除）。
+     */
+    private int liveQueryOnlinePlayers(Long instanceId) {
         try {
             DstEnv env = instanceSupport.resolveEnv(instanceId);
             String mark = UUID.randomUUID().toString().substring(0, 8);

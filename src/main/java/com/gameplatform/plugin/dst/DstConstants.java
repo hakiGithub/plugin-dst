@@ -75,6 +75,11 @@ public final class DstConstants {
         return clusterDir(clusterName) + "/" + shard + "/server_log.txt";
     }
 
+    /** 分片聊天日志（游戏自动写；滚动历史在其同级 backup/server_chat_log/） */
+    public static String chatLog(String clusterName, String shard) {
+        return clusterDir(clusterName) + "/" + shard + "/server_chat_log.txt";
+    }
+
     // ========== serverfiles（游戏安装目录，相对 /data） ==========
 
     /** LGSM 游戏安装目录相对 /data 的前缀 */

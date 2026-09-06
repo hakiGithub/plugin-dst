@@ -1,6 +1,7 @@
 package com.gameplatform.plugin.dst.task;
 
 import com.gameplatform.plugin.dst.service.DstConsoleService;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
@@ -28,9 +29,10 @@ public class DstStartStopScheduleHandler extends AbstractDstScheduleHandler {
     private final InstanceQueryService instanceQueryService;
 
     public DstStartStopScheduleHandler(DstScheduleAdminService scheduleAdmin,
+                                       DstPlayerSamplingEngine samplingEngine,
                                        DstConsoleService consoleService,
                                        InstanceQueryService instanceQueryService) {
-        super(scheduleAdmin);
+        super(scheduleAdmin, samplingEngine);
         this.consoleService = consoleService;
         this.instanceQueryService = instanceQueryService;
     }

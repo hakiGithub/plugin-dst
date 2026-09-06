@@ -74,6 +74,8 @@ public class DstExtension implements GameEnhancementExtension {
                 PluginMenuDeclaration.builder()
                         .title("玩家管理").path("/players").icon("User").order(20).build(),
                 PluginMenuDeclaration.builder()
+                        .title("玩家统计").path("/player-stats").icon("DataLine").order(25).build(),
+                PluginMenuDeclaration.builder()
                         .title("Mod 管理").path("/mods").icon("Box").order(30).build(),
                 PluginMenuDeclaration.builder()
                         .title("备份管理").path("/backup").icon("FolderOpened").order(40).build(),

@@ -1,5 +1,6 @@
 package com.gameplatform.plugin.dst.task;
 
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.dst.service.DstSmartUpdateService;
 import com.gameplatform.plugin.task.TaskContext;
@@ -28,8 +29,9 @@ public class SmartUpdateScheduleHandler extends AbstractDstScheduleHandler {
     private final DstSmartUpdateService smartUpdateService;
 
     public SmartUpdateScheduleHandler(DstScheduleAdminService scheduleAdmin,
-                                      DstSmartUpdateService smartUpdateService) {
-        super(scheduleAdmin);
+                                      DstPlayerSamplingEngine samplingEngine,
+                                       DstSmartUpdateService smartUpdateService) {
+        super(scheduleAdmin, samplingEngine);
         this.smartUpdateService = smartUpdateService;
     }
 

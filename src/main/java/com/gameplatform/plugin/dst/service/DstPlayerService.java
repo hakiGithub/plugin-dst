@@ -11,7 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * DST 玩家名单管理：adminlist.txt（管理员）与 blocklist.txt（黑名单）。
+ * DST 玩家名单管理：adminlist.txt（管理员）、blocklist.txt（黑名单）、
+ * whitelist.txt（白名单）。
  *
  * <p>格式为每行一个 Klei 用户 ID（KU_xxxx），直接读写集群目录文件（ADR-0003）。
  *
@@ -28,7 +29,8 @@ public class DstPlayerService {
 
     public enum ListType {
         ADMIN("adminlist.txt"),
-        BLOCK("blocklist.txt");
+        BLOCK("blocklist.txt"),
+        WHITELIST("whitelist.txt");
 
         private final String fileName;
 
@@ -37,7 +39,13 @@ public class DstPlayerService {
         }
 
         static ListType of(String type) {
-            return "block".equalsIgnoreCase(type) ? BLOCK : ADMIN;
+            if ("block".equalsIgnoreCase(type)) {
+                return BLOCK;
+            }
+            if ("whitelist".equalsIgnoreCase(type)) {
+                return WHITELIST;
+            }
+            return ADMIN;
         }
     }
 

@@ -4,6 +4,7 @@ import com.gameplatform.common.result.PageResult;
 import com.gameplatform.plugin.dst.extension.SmartUpdateResource;
 import com.gameplatform.plugin.dst.extension.SmartUpdateSpec;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport.DstEnv;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.extension.ExtensionClient;
 import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
@@ -47,6 +48,7 @@ class DstSmartUpdateServiceTest {
     private DstVersionService versionService;
     private DstConsoleService consoleService;
     private DstInstanceSupport instanceSupport;
+    private DstPlayerSamplingEngine samplingEngine;
     private TaskContext taskContext;
     private DstSmartUpdateService service;
 
@@ -59,12 +61,15 @@ class DstSmartUpdateServiceTest {
         versionService = mock(DstVersionService.class);
         consoleService = mock(DstConsoleService.class);
         instanceSupport = mock(DstInstanceSupport.class);
+        samplingEngine = mock(DstPlayerSamplingEngine.class);
         taskContext = mock(TaskContext.class);
         lenient().when(taskContext.isCancelled()).thenReturn(false);
         lenient().when(taskContext.isTimeout()).thenReturn(false);
+        // 默认采样不可用 → 走实时查询回退通道（各测试用 stubPlayers 控制在线数）
+        lenient().when(samplingEngine.latestOnlineCount(org.mockito.ArgumentMatchers.anyLong())).thenReturn(-1);
 
         service = new DstSmartUpdateService(extensionClient, taskService, scheduleAdmin,
-                instanceQueryService, versionService, consoleService, instanceSupport);
+                instanceQueryService, versionService, consoleService, instanceSupport, samplingEngine);
         service.start(); // 初始化等待线程池（生产环境由 @PostConstruct 调用）
     }
 
@@ -187,8 +192,9 @@ class DstSmartUpdateServiceTest {
 
         service.cleanupInstance(INSTANCE_ID);
 
-        // 计划清理统一走管理层 cleanupAll（覆盖本插件全部类型）
+        // 计划清理统一走管理层 cleanupAll（覆盖本插件全部类型）+ 采样数据清理
         verify(scheduleAdmin).cleanupAll(INSTANCE_ID);
+        verify(samplingEngine).cleanupInstance(INSTANCE_ID);
         verify(extensionClient).deleteById(SmartUpdateResource.class, "99");
     }
 }

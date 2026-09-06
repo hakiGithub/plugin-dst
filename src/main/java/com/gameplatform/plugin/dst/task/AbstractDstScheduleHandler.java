@@ -2,6 +2,7 @@ package com.gameplatform.plugin.dst.task;
 
 import com.gameplatform.plugin.dst.exception.DstPluginException;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.schedule.ScheduledTaskHandler;
 import com.gameplatform.plugin.task.TaskContext;
@@ -22,9 +23,12 @@ import com.gameplatform.plugin.task.TaskResult;
 public abstract class AbstractDstScheduleHandler implements ScheduledTaskHandler {
 
     protected final DstScheduleAdminService scheduleAdmin;
+    protected final DstPlayerSamplingEngine samplingEngine;
 
-    protected AbstractDstScheduleHandler(DstScheduleAdminService scheduleAdmin) {
+    protected AbstractDstScheduleHandler(DstScheduleAdminService scheduleAdmin,
+                                         DstPlayerSamplingEngine samplingEngine) {
         this.scheduleAdmin = scheduleAdmin;
+        this.samplingEngine = samplingEngine;
     }
 
     @Override
@@ -36,7 +40,8 @@ public abstract class AbstractDstScheduleHandler implements ScheduledTaskHandler
             if (instanceId != null && e.getMessage() != null
                     && e.getMessage().startsWith(DstInstanceSupport.INSTANCE_NOT_FOUND_PREFIX)) {
                 scheduleAdmin.cleanupAll(instanceId);
-                return TaskResult.failure("实例已删除，相关定时计划已自动清理");
+                samplingEngine.cleanupInstance(instanceId);
+                return TaskResult.failure("实例已删除，相关定时计划与采样数据已自动清理");
             }
             throw e;
         }

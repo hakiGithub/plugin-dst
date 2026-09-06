@@ -1,6 +1,7 @@
 package com.gameplatform.plugin.dst.task;
 
 import com.gameplatform.plugin.dst.service.DstConsoleService;
+import com.gameplatform.plugin.dst.service.DstPlayerSamplingEngine;
 import com.gameplatform.plugin.dst.service.DstScheduleAdminService;
 import com.gameplatform.plugin.task.TaskContext;
 import com.gameplatform.plugin.task.TaskPayload;
@@ -26,8 +27,9 @@ public class DstAnnounceScheduleHandler extends AbstractDstScheduleHandler {
     private final DstConsoleService consoleService;
 
     public DstAnnounceScheduleHandler(DstScheduleAdminService scheduleAdmin,
-                                      DstConsoleService consoleService) {
-        super(scheduleAdmin);
+                                      DstPlayerSamplingEngine samplingEngine,
+                                       DstConsoleService consoleService) {
+        super(scheduleAdmin, samplingEngine);
         this.consoleService = consoleService;
     }
 

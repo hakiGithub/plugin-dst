@@ -36,6 +36,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { title: '玩家管理', icon: 'User' }
   },
   {
+    path: '/player-stats',
+    name: 'PlayerStats',
+    component: () => import('@/pages/PlayerStats.vue'),
+    meta: { title: '玩家统计', icon: 'DataLine' }
+  },
+  {
     path: '/mods',
     name: 'Mods',
     component: () => import('@/pages/Mods.vue'),

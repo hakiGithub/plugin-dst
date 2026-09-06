@@ -34,7 +34,7 @@ import { getPlayerList, savePlayerList } from '@/api/dst'
 
 const props = defineProps<{
   instanceId: number | null
-  type: 'admin' | 'block'
+  type: 'admin' | 'block' | 'whitelist'
   title: string
   addPlaceholder: string
 }>()
