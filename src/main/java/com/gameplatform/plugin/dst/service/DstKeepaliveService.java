@@ -72,11 +72,9 @@ public class DstKeepaliveService {
                 : TaskResult.failure("检测到假死但自动重启失败，请人工介入");
     }
 
-    /** tmux 会话存在性（LGSM console 会话即游戏进程载体） */
+    /** tmux 会话存在性（LGSM console 会话即游戏进程载体；socket 发现与用户归属见 DstConsoleService） */
     private boolean isProcessAlive(DstEnv env) {
-        var result = consoleService.executeInContainer(env,
-                "tmux has-session -t " + env.tmuxSession() + " 2>/dev/null");
-        return result.isSuccess();
+        return consoleService.hasTmuxSession(env);
     }
 
     /**

@@ -28,7 +28,7 @@ public class DstInstanceSupport {
      * 解析后的 DST 实例运行环境。
      */
     public record DstEnv(Long instanceId, Long hostId, String containerName,
-                         String clusterName, String tmuxSession) {
+                         String clusterName, String tmuxSession, String containerUser) {
     }
 
     /** 实例不存在异常的消息前缀（跨类判定依赖此常量，勿改文案漂移） */
@@ -57,7 +57,8 @@ public class DstInstanceSupport {
         Map<String, Object> dstCfg = dstConfigSection(vo);
         String clusterName = configString(dstCfg, "clusterName", DstConstants.DEFAULT_CLUSTER_NAME);
         String tmuxSession = configString(dstCfg, "tmuxSession", DstConstants.DEFAULT_TMUX_SESSION);
-        return new DstEnv(instanceId, vo.getHostId(), containerName, clusterName, tmuxSession);
+        String containerUser = configString(dstCfg, "containerUser", DstConstants.DEFAULT_CONTAINER_USER);
+        return new DstEnv(instanceId, vo.getHostId(), containerName, clusterName, tmuxSession, containerUser);
     }
 
     private String resolveContainerName(InstanceVO vo) {

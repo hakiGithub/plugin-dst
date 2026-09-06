@@ -10,7 +10,9 @@ package com.gameplatform.plugin.dst;
  *   <li>tmux 会话名 = LGSM_GAMESERVERNAME（dst.yml 中配置为 dstserver）</li>
  * </ul>
  *
- * <p>这些值在真实容器上未逐一实测（风险 R2），如与实际不符可通过
+ * <p>tmux 通道已于 2026-09-06 真容器实测（ADR-0002 修订）：会话名 dstserver、
+ * 容器内用户 linuxgsm 均与默认值一致；socket 后缀运行时动态发现，无需配置。
+ * 其余值（集群名/日志路径等）如与实际不符可通过
  * 实例 configInfo 的 {@code dst.clusterName} / {@code dst.tmuxSession} / {@code dst.logPath} 覆盖。
  *
  * @author GamePlatform
@@ -29,6 +31,13 @@ public final class DstConstants {
 
     /** 默认 tmux 会话名（= LGSM gameservername） */
     public static final String DEFAULT_TMUX_SESSION = "dstserver";
+
+    /**
+     * 容器内运行 LGSM/游戏进程的用户（LGSM 官方镜像固定为 linuxgsm）。
+     * tmux server 的 socket 在 /tmp/tmux-&lt;uid&gt;/ 下，docker exec 必须以同一用户
+     * 执行 tmux 客户端才能连上（否则报 error connecting to /tmp/tmux-0/default）。
+     */
+    public static final String DEFAULT_CONTAINER_USER = "linuxgsm";
 
     /** 集群目录相对容器 /data 的路径前缀 */
     public static final String KLEI_BASE = ".klei/DoNotStarveTogether/";

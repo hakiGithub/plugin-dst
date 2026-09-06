@@ -82,7 +82,7 @@ class DstSmartUpdateServiceTest {
     /** 在线玩家数桩：捕获注入的 Lua 提取标记，构造对应日志行 */
     private void stubPlayers(int players) throws Exception {
         when(instanceSupport.resolveEnv(INSTANCE_ID)).thenReturn(
-                new DstEnv(INSTANCE_ID, 2L, "container", "cluster", "dstserver"));
+                new DstEnv(INSTANCE_ID, 2L, "container", "cluster", "dstserver", "linuxgsm"));
         ArgumentCaptor<String> lua = ArgumentCaptor.forClass(String.class);
         lenient().doNothing().when(consoleService).sendCommand(eq(INSTANCE_ID), lua.capture());
         lenient().when(consoleService.tailServerLog(any(), anyString(), anyInt())).thenAnswer(inv -> {
