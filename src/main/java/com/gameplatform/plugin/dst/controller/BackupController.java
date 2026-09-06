@@ -1,10 +1,10 @@
 package com.gameplatform.plugin.dst.controller;
 
 import com.gameplatform.common.result.Result;
-import com.gameplatform.plugin.dst.extension.ScheduleSpec;
 import com.gameplatform.plugin.dst.service.DstBackupService;
 import com.gameplatform.plugin.dst.service.DstBackupService.BackupFile;
-import com.gameplatform.plugin.dst.service.DstScheduleService;
+import com.gameplatform.plugin.dst.service.DstSnapshotService;
+import com.gameplatform.plugin.dst.service.DstSnapshotService.SnapshotFile;
 import com.gameplatform.plugin.task.TaskService;
 import com.gameplatform.plugin.task.TaskSubmitRequest;
 import com.gameplatform.plugin.task.TaskVO;
@@ -24,13 +24,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * DST 备份管理控制器：备份清单/创建（任务）/恢复（任务）/删除/下载 + 定时备份配置。
+ * DST 备份管理控制器：备份清单/创建（任务）/恢复（任务，含恢复前自动安全备份）/删除/下载。
+ * 定时备份配置已迁移至定时任务统一页（DstScheduleController，ADR-0008）。
  *
  * @author GamePlatform
  * @version 1.0.0
  */
 @Slf4j
-@Tag(name = "DST 备份管理", description = "集群备份/恢复/下载与定时备份配置")
+@Tag(name = "DST 备份管理", description = "集群备份/恢复/下载")
 @RestController
 @RequestMapping("/api/plugin/dst/backup")
 @RequiredArgsConstructor
@@ -38,7 +39,7 @@ import java.util.Map;
 public class BackupController {
 
     private final DstBackupService backupService;
-    private final DstScheduleService scheduleService;
+    private final DstSnapshotService snapshotService;
     private final TaskService taskService;
 
     @Operation(summary = "备份文件列表")
@@ -53,15 +54,17 @@ public class BackupController {
         return Result.success(submitBackupTask(getInstanceId(body), getKeepCount(body)));
     }
 
-    @Operation(summary = "恢复备份（异步任务）", description = "要求服务器已停止，解包覆盖集群目录")
+    @Operation(summary = "恢复备份（异步任务）", description = "要求服务器已停止，解包覆盖集群目录；默认先自动创建安全备份")
     @PostMapping("/restore")
     public Result<String> restore(@RequestBody Map<String, Object> body) {
         Long instanceId = getInstanceId(body);
         String backupName = (String) body.get("backupName");
+        boolean guardBackup = !"false".equals(String.valueOf(body.get("guardBackup")));
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("instanceId", instanceId);
         payload.put("action", "restore");
         payload.put("backupName", backupName);
+        payload.put("guardBackup", guardBackup);
         String taskId = taskService.submit(TaskSubmitRequest.builder()
                 .taskType("backup")
                 .source("DST")
@@ -98,21 +101,23 @@ public class BackupController {
         return Result.success(taskService.getTask(taskId));
     }
 
-    // ========== 定时备份配置 ==========
+    // ========== DST 原生回档快照（save/session，保留数由 cluster.ini max_snapshots 控制） ==========
 
-    @Operation(summary = "读取定时备份配置")
-    @GetMapping("/schedule")
-    public Result<ScheduleSpec> getSchedule(@Parameter(description = "实例ID") @RequestParam Long instanceId) {
-        return Result.success(scheduleService.getSchedule(instanceId));
+    @Operation(summary = "回档快照列表", description = "DST 原生 session 回档点；恢复备份前建议查看可回档位")
+    @GetMapping("/snapshots")
+    public Result<List<SnapshotFile>> snapshots(@Parameter(description = "实例ID") @RequestParam Long instanceId) {
+        return Result.success(snapshotService.listSnapshots(instanceId));
     }
 
-    @Operation(summary = "保存定时备份配置")
-    @PostMapping("/schedule")
-    public Result<ScheduleSpec> saveSchedule(@RequestBody ScheduleSaveDTO dto) {
-        return Result.success(scheduleService.saveSchedule(dto.instanceId(), dto.spec()));
+    @Operation(summary = "删除回档快照", description = "两分片同号快照一起删除；运行中实例先优雅关服、删后自动启动；快照名为纯数字")
+    @DeleteMapping("/snapshots")
+    public Result<Integer> deleteSnapshot(@Parameter(description = "实例ID") @RequestParam Long instanceId,
+                                          @Parameter(description = "快照名（纯数字）") @RequestParam String name) {
+        return Result.success(snapshotService.deleteSnapshot(instanceId, name));
     }
 
-    /** 手动备份也走定时备份的保留份数配置 */
+    // ========== 定时备份配置已迁移至 /api/plugin/dst/schedules（ADR-0008） ==========
+
     private String submitBackupTask(Long instanceId, Integer keepCount) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("instanceId", instanceId);
@@ -140,8 +145,5 @@ public class BackupController {
     private static Integer getKeepCount(Map<String, Object> body) {
         Object kc = body.get("keepCount");
         return kc instanceof Number n ? n.intValue() : null;
-    }
-
-    public record ScheduleSaveDTO(Long instanceId, ScheduleSpec spec) {
     }
 }

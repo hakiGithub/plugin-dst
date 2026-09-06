@@ -97,6 +97,21 @@ public class BackupTaskHandler implements TaskHandler {
             command = backupService.buildBackupCommand(env);
             context.log("执行集群备份: " + env.clusterName());
         } else {
+            // 恢复前自动安全备份（对 DMP 的改进：DMP 恢复无保护，覆盖是破坏性的）
+            if (!Boolean.parseBoolean(payload.getString("guardBackup", "true"))) {
+                context.log("按配置跳过恢复前安全备份");
+            } else {
+                String guardCommand = backupService.buildBackupCommand(env, "dst-guard-");
+                context.log("恢复前自动安全备份...");
+                FileAccessService.CommandResult guardResult =
+                        fileAccessService.executeCommand(env.hostId(), guardCommand, DEFAULT_TIMEOUT_MS - 5_000);
+                if (!guardResult.isSuccess()) {
+                    return TaskResult.failure("恢复前安全备份失败，已中止恢复: "
+                            + (guardResult.getError() != null && !guardResult.getError().isBlank()
+                            ? guardResult.getError() : guardResult.getOutput()));
+                }
+                context.log("安全备份完成，开始恢复");
+            }
             command = backupService.buildRestoreCommand(env, payload.getString("backupName"));
             context.log("从备份恢复: " + payload.getString("backupName") + "（要求服务器已停止）");
         }

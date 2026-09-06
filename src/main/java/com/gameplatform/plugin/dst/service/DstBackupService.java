@@ -41,7 +41,14 @@ public class DstBackupService {
      * 构造备份命令（由 BackupTaskHandler 在任务线程中执行）。
      */
     public String buildBackupCommand(DstEnv env) {
-        String fileName = "dst-backup-" + LocalDateTime.now().format(NAME_FORMAT) + ".tar.gz";
+        return buildBackupCommand(env, "dst-backup-");
+    }
+
+    /**
+     * 构造备份命令（前缀区分常规备份与恢复前安全备份）。
+     */
+    public String buildBackupCommand(DstEnv env, String namePrefix) {
+        String fileName = namePrefix + LocalDateTime.now().format(NAME_FORMAT) + ".tar.gz";
         return String.format(
                 "docker exec %s tar -czf /data/%s/%s -C /data/%s %s",
                 env.containerName(), BACKUP_DIR, fileName,

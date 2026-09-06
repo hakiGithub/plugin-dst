@@ -1,17 +1,11 @@
 package com.gameplatform.plugin.dst.service;
 
-import com.gameplatform.common.result.PageResult;
 import com.gameplatform.plugin.dst.DstConstants;
 import com.gameplatform.plugin.dst.exception.DstPluginException;
 import com.gameplatform.plugin.dst.extension.SmartUpdateResource;
 import com.gameplatform.plugin.dst.extension.SmartUpdateSpec;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport.DstEnv;
 import com.gameplatform.plugin.extension.ExtensionClient;
-import com.gameplatform.plugin.schedule.ScheduleCreateRequest;
-import com.gameplatform.plugin.schedule.ScheduleQuery;
-import com.gameplatform.plugin.schedule.ScheduleService;
-import com.gameplatform.plugin.schedule.ScheduleUpdateRequest;
-import com.gameplatform.plugin.schedule.ScheduleVO;
 import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
 import com.gameplatform.plugin.task.TaskResult;
@@ -66,7 +60,8 @@ public class DstSmartUpdateService {
     /** 定时处理器 key（SmartUpdateScheduleHandler 与计划定义共同引用） */
     public static final String HANDLER_KEY = "dst-smart-update";
 
-    private static final String PLAN_NAME_PREFIX = HANDLER_KEY + "-";
+    private static final String PLAN_NAME_PREFIX =
+            DstScheduleAdminService.handlerKeyOf(DstScheduleAdminService.TYPE_SMART_UPDATE) + "-";
     /** 更新任务轮询等待（game-update 超时 15 分钟 + 余量） */
     private static final long UPDATE_POLL_TIMEOUT_MS = 20 * 60 * 1000L;
     private static final long UPDATE_POLL_INTERVAL_MS = 15_000L;
@@ -77,7 +72,7 @@ public class DstSmartUpdateService {
 
     private final ExtensionClient extensionClient;
     private final TaskService taskService;
-    private final ScheduleService scheduleService;
+    private final DstScheduleAdminService scheduleAdmin;
     private final InstanceQueryService instanceQueryService;
     private final DstVersionService versionService;
     private final DstConsoleService consoleService;
@@ -149,77 +144,28 @@ public class DstSmartUpdateService {
         return update;
     }
 
-    /** 启用 upsert 平台计划；停用删除计划 */
+    /** 启用 upsert 平台计划；停用删除计划（计划同步统一走管理层） */
     private void syncSchedule(SmartUpdateSpec spec) {
-        String existingId = findPlanId(spec.getInstanceId());
         if (Boolean.TRUE.equals(spec.getEnabled())) {
-            String cron = String.format("0 %d %d * * ?", spec.getMinute(), spec.getHour());
-            if (existingId == null) {
-                scheduleService.create(ScheduleCreateRequest.builder()
-                        .name(PLAN_NAME_PREFIX + spec.getInstanceId())
-                        .handlerKey(HANDLER_KEY)
-                        .cron(cron)
-                        .payload(Map.of("instanceId", spec.getInstanceId()))
-                        .enabled(Boolean.TRUE)
-                        .build());
-                log.info("[DST] 智能更新计划已创建: instanceId={}, cron={}", spec.getInstanceId(), cron);
-            } else {
-                ScheduleUpdateRequest req = new ScheduleUpdateRequest();
-                req.setCron(cron);
-                req.setPayload(Map.of("instanceId", spec.getInstanceId()));
-                scheduleService.update(existingId, req);
-                scheduleService.enable(existingId);
-                log.info("[DST] 智能更新计划已更新: instanceId={}, cron={}", spec.getInstanceId(), cron);
-            }
-        } else if (existingId != null) {
-            scheduleService.delete(existingId);
+            scheduleAdmin.upsertPlan(DstScheduleAdminService.TYPE_SMART_UPDATE,
+                    PLAN_NAME_PREFIX + spec.getInstanceId(), spec.getInstanceId(),
+                    DstScheduleAdminService.dailyCron(spec.getMinute(), spec.getHour()),
+                    Map.of("instanceId", spec.getInstanceId()));
+            log.info("[DST] 智能更新计划已同步: instanceId={}, cron={}", spec.getInstanceId(),
+                    DstScheduleAdminService.dailyCron(spec.getMinute(), spec.getHour()));
+        } else {
+            scheduleAdmin.deletePlansForInstance(DstScheduleAdminService.TYPE_SMART_UPDATE,
+                    spec.getInstanceId());
             log.info("[DST] 智能更新计划已删除（配置停用）: instanceId={}", spec.getInstanceId());
         }
     }
 
-    private String findPlanId(Long instanceId) {
-        try {
-            PageResult<ScheduleVO> page = scheduleService.list(ScheduleQuery.builder()
-                    .handlerKey(HANDLER_KEY).page(1).size(100).build());
-            if (page == null || page.getRecords() == null) {
-                return null;
-            }
-            return page.getRecords().stream()
-                    .filter(p -> p.getPayload() != null
-                            && instanceId.equals(asLong(p.getPayload().get("instanceId"))))
-                    .map(ScheduleVO::getId)
-                    .findFirst()
-                    .orElse(null);
-        } catch (Exception e) {
-            log.warn("[DST] 查询智能更新计划失败: instanceId={}, {}", instanceId, e.getMessage());
-            return null;
-        }
-    }
-
-    private static Long asLong(Object value) {
-        if (value == null) {
-            return null;
-        }
-        try {
-            return Long.parseLong(value.toString());
-        } catch (NumberFormatException e) {
-            return null;
-        }
-    }
-
     /**
-     * 实例残留自清理：删除平台计划与配置（触发时发现实例不存在时调用）。
+     * 实例残留自清理：清理本插件全部类型的定时计划 + 本配置 + 等待循环
+     * （触发时发现实例不存在时调用）。
      */
     public void cleanupInstance(Long instanceId) {
-        String planId = findPlanId(instanceId);
-        if (planId != null) {
-            try {
-                scheduleService.delete(planId);
-                log.info("[DST] 已清理失效实例的智能更新计划: instanceId={}", instanceId);
-            } catch (Exception e) {
-                log.warn("[DST] 清理智能更新计划失败: instanceId={}, {}", instanceId, e.getMessage());
-            }
-        }
+        scheduleAdmin.cleanupAll(instanceId);
         findConfig(instanceId).ifPresent(r -> {
             try {
                 extensionClient.deleteById(SmartUpdateResource.class, r.getId());

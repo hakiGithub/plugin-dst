@@ -5,8 +5,6 @@ import com.gameplatform.plugin.dst.extension.SmartUpdateResource;
 import com.gameplatform.plugin.dst.extension.SmartUpdateSpec;
 import com.gameplatform.plugin.dst.service.DstInstanceSupport.DstEnv;
 import com.gameplatform.plugin.extension.ExtensionClient;
-import com.gameplatform.plugin.schedule.ScheduleService;
-import com.gameplatform.plugin.schedule.ScheduleVO;
 import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
 import com.gameplatform.plugin.task.TaskResult;
@@ -44,7 +42,7 @@ class DstSmartUpdateServiceTest {
 
     private ExtensionClient extensionClient;
     private TaskService taskService;
-    private ScheduleService scheduleService;
+    private DstScheduleAdminService scheduleAdmin;
     private InstanceQueryService instanceQueryService;
     private DstVersionService versionService;
     private DstConsoleService consoleService;
@@ -56,7 +54,7 @@ class DstSmartUpdateServiceTest {
     void setUp() {
         extensionClient = mock(ExtensionClient.class);
         taskService = mock(TaskService.class);
-        scheduleService = mock(ScheduleService.class);
+        scheduleAdmin = mock(DstScheduleAdminService.class);
         instanceQueryService = mock(InstanceQueryService.class);
         versionService = mock(DstVersionService.class);
         consoleService = mock(DstConsoleService.class);
@@ -65,7 +63,7 @@ class DstSmartUpdateServiceTest {
         lenient().when(taskContext.isCancelled()).thenReturn(false);
         lenient().when(taskContext.isTimeout()).thenReturn(false);
 
-        service = new DstSmartUpdateService(extensionClient, taskService, scheduleService,
+        service = new DstSmartUpdateService(extensionClient, taskService, scheduleAdmin,
                 instanceQueryService, versionService, consoleService, instanceSupport);
         service.start(); // 初始化等待线程池（生产环境由 @PostConstruct 调用）
     }
@@ -180,13 +178,6 @@ class DstSmartUpdateServiceTest {
 
     @Test
     void cleanupInstance_removesPlanAndConfig() {
-        ScheduleVO plan = new ScheduleVO();
-        plan.setId("plan-1");
-        plan.setPayload(Map.of("instanceId", INSTANCE_ID));
-        PageResult<ScheduleVO> page = new PageResult<>();
-        page.setRecords(List.of(plan));
-        when(scheduleService.list(any())).thenReturn(page);
-
         SmartUpdateResource resource = new SmartUpdateResource();
         resource.setId("99"); // 雪花 ID 字符串化
         SmartUpdateSpec spec = new SmartUpdateSpec();
@@ -196,7 +187,8 @@ class DstSmartUpdateServiceTest {
 
         service.cleanupInstance(INSTANCE_ID);
 
-        verify(scheduleService).delete("plan-1");
+        // 计划清理统一走管理层 cleanupAll（覆盖本插件全部类型）
+        verify(scheduleAdmin).cleanupAll(INSTANCE_ID);
         verify(extensionClient).deleteById(SmartUpdateResource.class, "99");
     }
 }

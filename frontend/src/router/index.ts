@@ -46,6 +46,12 @@ export const routes: RouteRecordRaw[] = [
     name: 'Backup',
     component: () => import('@/pages/Backup.vue'),
     meta: { title: '备份管理', icon: 'FolderOpened' }
+  },
+  {
+    path: '/schedules',
+    name: 'Schedules',
+    component: () => import('@/pages/Schedules.vue'),
+    meta: { title: '定时任务', icon: 'Timer' }
   }
 ]
 

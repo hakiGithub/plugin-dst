@@ -70,6 +70,15 @@ public class DstConsoleService {
     }
 
     /**
+     * 在容器内执行 shell 命令（保活进程检测等容器级检查用，非 Lua 注入通道）。
+     */
+    public FileAccessService.CommandResult executeInContainer(DstEnv env, String shellCmd) {
+        String cmd = String.format("docker exec %s sh -c %s",
+                env.containerName(), shellQuote(shellCmd));
+        return fileAccessService.executeCommand(env.hostId(), cmd, DstConstants.CMD_TIMEOUT_MS);
+    }
+
+    /**
      * 读取分片日志尾部（解析命令输出用）。
      *
      * @return 日志尾部文本（无换行保证，可能为空）

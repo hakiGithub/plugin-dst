@@ -210,16 +210,98 @@ export interface ScheduleSpec {
   lastRunDate?: string | null
 }
 
-export function getSchedule(instanceId: number) {
-  return get<ScheduleSpec>('/backup/schedule', { instanceId })
-}
-
-export function saveSchedule(instanceId: number, spec: ScheduleSpec) {
-  return post<ScheduleSpec>('/backup/schedule', { instanceId, spec })
-}
-
 export function getBackupTask(taskId: string) {
   return get<TaskVO>(`/backup/task/${taskId}`)
+}
+
+// ========== 回档快照（DST 原生 session 回档点） ==========
+
+export interface SnapshotFile {
+  shard: string
+  name: string
+  size: number
+  lastModified: number
+}
+
+export function listSnapshots(instanceId: number) {
+  return get<SnapshotFile[]>('/backup/snapshots', { instanceId })
+}
+
+export function deleteSnapshot(instanceId: number, name: string) {
+  return request<number>(`/backup/snapshots?instanceId=${instanceId}&name=${encodeURIComponent(name)}`, { method: 'DELETE' })
+}
+
+// ========== 定时任务统一管理（ADR-0008） ==========
+
+export interface SchedulePlan {
+  planId: string
+  name: string
+  cron: string
+  enabled: boolean | null
+  nextFireTime: string | null
+  lastRunStatus: string | null
+  lastRunTime: string | null
+}
+
+export interface ScheduleTypeConfig {
+  config: Record<string, any>
+  plans: SchedulePlan[]
+}
+
+export interface SchedulesAggregate {
+  types: Record<string, ScheduleTypeConfig>
+}
+
+export function getSchedules(instanceId: number) {
+  return get<SchedulesAggregate>(`/schedules/${instanceId}`)
+}
+
+export function saveScheduleType(instanceId: number, type: string, body: Record<string, any>) {
+  return put<void>(`/schedules/${instanceId}/${type}`, body)
+}
+
+export function triggerScheduleType(instanceId: number, type: string) {
+  return post<string[]>(`/schedules/${instanceId}/${type}/trigger`)
+}
+
+export function getScheduleRuns(planId: string, page = 1, size = 10) {
+  return get<{ records: ScheduleRunVO[]; total: number }>(`/schedules/runs/${planId}`, { page, size })
+}
+
+export interface ScheduleRunVO {
+  id: string
+  scheduleId: string
+  status: string
+  startTime: string | null
+  endTime: string | null
+  errorMessage: string | null
+}
+
+export function getScheduleRunLogs(runId: string) {
+  return get<{ message: string; level: string; createTime: string }[]>(`/schedules/runlogs/${runId}`)
+}
+
+// ========== 智能更新 ==========
+
+export interface SmartUpdateConfig {
+  enabled: boolean
+  hour: number
+  minute: number
+  lastCheckTime: string | null
+  lastLocalVersion: number | null
+  lastServerVersion: number | null
+  lastCheckResult: string | null
+  localVersion: number | null
+  plans?: SchedulePlan[]
+}
+
+export function saveSmartUpdate(instanceId: number, body: { enabled: boolean; hour: number; minute: number }) {
+  return put<void>(`/smart-update/${instanceId}`, body)
+}
+
+export function checkSmartUpdate(instanceId: number) {
+  return post<{ updateAvailable: boolean; localVersion: number | null; serverVersion: number | null; message: string }>(
+    `/smart-update/${instanceId}/check`)
 }
 
 // ========== 游戏更新 ==========
