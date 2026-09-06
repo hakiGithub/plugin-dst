@@ -1,13 +1,15 @@
 /**
- * 入口（demo）
+ * 入口
  *
  * 关键点：
  *   - 导出 Wujie 生命周期（bootstrap / mount / unmount），主应用通过 Wujie 加载子应用
  *   - 兼容旧版 window.__WUJIE_MOUNT 挂载方式
  *   - Vite 开发模式（dev）下直接渲染
  *   - 挂载容器：Wujie 通过 props.container 传入，dev 模式使用 #app
+ *   - smart-update/04：Wujie 模式初始化 SDK（事件订阅 + READY 握手）+ 双向路由联动
  */
 import { createApp, type App as VueApp } from 'vue'
+import type { Router } from 'vue-router'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
@@ -24,6 +26,44 @@ import { usePluginStore } from './stores/plugin'
 import { detectMode } from './utils/runtime'
 
 let app: VueApp<Element> | null = null
+// 插件 store 实例，用于 Wujie 卸载时清理
+let pluginStore: ReturnType<typeof usePluginStore> | null = null
+// 路由联动清理器（Wujie 卸载时解绑 bus 监听）
+let detachRouteSync: (() => void) | null = null
+
+/**
+ * 挂接主应用 ⇄ 子应用双向路由联动：
+ * - 宿主 NAVIGATE_TO 下发 → 子应用内部 router.push（切页不重挂载子应用）
+ * - 子应用路由变化 afterEach → ROUTE_CHANGE 上报宿主（同步 URL 与侧边栏高亮）
+ */
+function attachRouteSync(router: Router, store: ReturnType<typeof usePluginStore>): void {
+  const wujie = (window as any).$wujie
+  const bus = wujie?.bus
+  const sdk = store.sdk
+  if (!bus || !sdk) {
+    return
+  }
+
+  const onNavigateTo = (payload: any) => {
+    const path = typeof payload === 'string' ? payload : payload?.path
+    if (typeof path === 'string' && path.startsWith('/')) {
+      router.push(path).catch(() => {
+        // 忽略重复导航
+      })
+    }
+  }
+  const navigateEvent = sdk.getEventName('NAVIGATE_TO')
+  bus.$on(navigateEvent, onNavigateTo)
+
+  const removeAfterEach = router.afterEach(to => {
+    bus.$emit(sdk.getEventName('ROUTE_CHANGE'), { path: to.path })
+  })
+
+  detachRouteSync = () => {
+    bus.$off(navigateEvent, onNavigateTo)
+    removeAfterEach()
+  }
+}
 
 function render(props: Record<string, any> = {}): void {
   if (app) {
@@ -40,9 +80,15 @@ function render(props: Record<string, any> = {}): void {
   const pinia = createPinia()
   app.use(pinia)
 
-  // 初始化 store（detectMode 会读取 window.__POWERED_BY_WUJIE__）
-  const pluginStore = usePluginStore()
-  pluginStore.syncFromWujieProps()
+  // 初始化 store；Wujie 模式先起 SDK 再同步 props（detectMode 读 window.__POWERED_BY_WUJIE__）
+  pluginStore = usePluginStore()
+  const mode = detectMode(props)
+  if (mode === 'wujie') {
+    pluginStore.initSDK()
+    if (window.$wujie?.props) {
+      pluginStore.syncFromWujieProps()
+    }
+  }
 
   const router = createPluginRouter(props)
   app.use(router)
@@ -59,10 +105,24 @@ function render(props: Record<string, any> = {}): void {
     throw new Error('[DST] 找不到挂载容器')
   }
 
+  // Wujie 模式挂接双向路由联动
+  if (mode === 'wujie') {
+    attachRouteSync(router, pluginStore)
+  }
+
   app.mount(container)
+
+  // READY 握手：告知宿主子应用已就绪
+  if (mode === 'wujie') {
+    pluginStore.ready()
+  }
 }
 
 function destroyApp(): void {
+  detachRouteSync?.()
+  detachRouteSync = null
+  pluginStore?.destroySDK()
+  pluginStore = null
   app?.unmount()
   app = null
 }

@@ -31,10 +31,14 @@ public class DstInstanceSupport {
                          String clusterName, String tmuxSession) {
     }
 
+    /** 实例不存在异常的消息前缀（跨类判定依赖此常量，勿改文案漂移） */
+    public static final String INSTANCE_NOT_FOUND_PREFIX = "实例不存在: ";
+
     public InstanceVO getInstance(Long instanceId) {
         InstanceVO vo = instanceQueryService.getInstanceById(instanceId);
         if (vo == null) {
-            throw new DstPluginException(DstPluginException.BUSINESS, "实例不存在: " + instanceId);
+            throw new DstPluginException(DstPluginException.BUSINESS,
+                    INSTANCE_NOT_FOUND_PREFIX + instanceId);
         }
         if (!"dst".equalsIgnoreCase(vo.getGameCode())) {
             throw new DstPluginException(DstPluginException.BUSINESS,
@@ -75,6 +79,14 @@ public class DstInstanceSupport {
             }
         }
         return null;
+    }
+
+    /**
+     * 读取实例 configInfo 中插件配置段（dst.*）的字符串值
+     * （公共入口，供其他服务复用解析逻辑，避免散落重复）。
+     */
+    public String dstConfigValue(InstanceVO vo, String key, String defaultValue) {
+        return configString(dstConfigSection(vo), key, defaultValue);
     }
 
     @SuppressWarnings("unchecked")

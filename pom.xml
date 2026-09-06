@@ -40,17 +40,18 @@
     </dependencyManagement>
 
     <dependencies>
-        <!-- 平台插件扩展点模块（需先在平台仓库 mvn install api,plugin 到本地仓库） -->
+        <!-- 平台插件扩展点模块（需先在平台仓库 mvn install api,plugin 到本地仓库；
+             平台版本 1.0.0-SNAPSHOT，含 ScheduleService 等 ADR-0008 依赖的调度 API） -->
         <dependency>
             <groupId>com.gameplatform</groupId>
             <artifactId>game-platform-plugin</artifactId>
-            <version>1.0.0</version>
+            <version>1.0.0-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>com.gameplatform</groupId>
             <artifactId>game-platform-api</artifactId>
-            <version>1.0.0</version>
+            <version>1.0.0-SNAPSHOT</version>
             <scope>provided</scope>
         </dependency>
 
