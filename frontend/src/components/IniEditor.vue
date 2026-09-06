@@ -14,11 +14,18 @@
       <el-collapse-item v-for="(keys, section) in sections" :key="section" :name="section">
         <template #title>
           <span class="section-title">{{ section || '（无节名键）' }}</span>
+          <span v-if="sectionMetaOf(section)" class="section-desc">— {{ sectionMetaOf(section) }}</span>
         </template>
         <div class="kv-list">
           <div v-for="key in Object.keys(keys)" :key="key" class="kv-row">
-            <span class="kv-key">{{ key }}</span>
-            <el-input v-model="keys[key]" size="small" />
+            <div class="kv-key">
+              <span class="kv-key-name">{{ key }}</span>
+              <span v-if="metaOf(section, key)" class="kv-label">{{ metaOf(section, key)!.label }}</span>
+            </div>
+            <div class="kv-value">
+              <el-input v-model="keys[key]" size="small" />
+              <div v-if="metaOf(section, key)?.hint" class="kv-hint">{{ metaOf(section, key)!.hint }}</div>
+            </div>
           </div>
           <div class="kv-add">
             <el-input v-model="newKey" size="small" placeholder="新键名" style="width: 200px" />
@@ -35,9 +42,18 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { readIni, saveIni, type IniSections } from '@/api/dst'
+import { lookupKeyMeta, lookupSectionMeta, type IniKeyMeta } from '@/components/iniKeyMeta'
 
 const props = defineProps<{ instanceId: number | null; file: 'cluster' | 'master' | 'caves' }>()
 const emit = defineEmits<{ (e: 'saved', sections: IniSections): void }>()
+
+function metaOf(section: string, key: string): IniKeyMeta | undefined {
+  return lookupKeyMeta(section, key)
+}
+
+function sectionMetaOf(section: string): string | undefined {
+  return lookupSectionMeta(section)
+}
 
 const sections = ref<IniSections>({})
 const openSections = ref<string[]>([])
@@ -110,17 +126,45 @@ defineExpose({ load })
   font-weight: 600;
 }
 
+.section-desc {
+  margin-left: 8px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+}
+
 .kv-row {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
 
   .kv-key {
-    width: 220px;
+    width: 260px;
     flex-shrink: 0;
-    font-family: monospace;
-    font-size: 13px;
+    padding-top: 4px;
+
+    .kv-key-name {
+      font-family: monospace;
+      font-size: 13px;
+    }
+
+    .kv-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--el-text-color-regular);
+    }
+  }
+
+  .kv-value {
+    flex: 1;
+
+    .kv-hint {
+      margin-top: 2px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--el-text-color-secondary);
+    }
   }
 }
 
