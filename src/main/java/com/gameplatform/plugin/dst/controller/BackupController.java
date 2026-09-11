@@ -36,7 +36,7 @@ import java.util.Map;
 @RequestMapping("/api/plugin/dst/backup")
 @RequiredArgsConstructor
 @Validated
-public class BackupController {
+public class BackupController extends DstBaseController {
 
     private final DstBackupService backupService;
     private final DstSnapshotService snapshotService;

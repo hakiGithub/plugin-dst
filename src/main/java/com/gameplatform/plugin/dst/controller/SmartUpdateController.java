@@ -36,7 +36,7 @@ import java.util.OptionalInt;
 @RequestMapping("/api/plugin/dst/smart-update")
 @RequiredArgsConstructor
 @Validated
-public class SmartUpdateController {
+public class SmartUpdateController extends DstBaseController {
 
     private final DstSmartUpdateService smartUpdateService;
     private final DstVersionService versionService;

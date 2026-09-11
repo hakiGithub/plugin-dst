@@ -43,7 +43,7 @@ import java.util.OptionalInt;
 @RequestMapping("/api/plugin/dst/schedules")
 @RequiredArgsConstructor
 @Validated
-public class DstScheduleController {
+public class DstScheduleController extends DstBaseController {
 
     private final DstScheduleAdminService scheduleAdmin;
     private final ScheduleService scheduleService;

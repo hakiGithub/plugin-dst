@@ -31,7 +31,7 @@ import java.util.Map;
 @RequestMapping("/api/plugin/dst/mods")
 @RequiredArgsConstructor
 @Validated
-public class ModController {
+public class ModController extends DstBaseController {
 
     private final DstModService modService;
     private final DstWorkshopService workshopService;

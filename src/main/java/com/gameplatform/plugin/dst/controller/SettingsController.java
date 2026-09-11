@@ -30,7 +30,7 @@ import java.util.Map;
 @RequestMapping("/api/plugin/dst/settings")
 @RequiredArgsConstructor
 @Validated
-public class SettingsController {
+public class SettingsController extends DstBaseController {
 
     private final DstConfigFileService configFileService;
 

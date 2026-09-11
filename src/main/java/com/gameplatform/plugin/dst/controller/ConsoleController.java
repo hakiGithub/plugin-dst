@@ -35,7 +35,7 @@ import java.util.Map;
 @RequestMapping("/api/plugin/dst/console")
 @RequiredArgsConstructor
 @Validated
-public class ConsoleController {
+public class ConsoleController extends DstBaseController {
 
     private final DstConsoleService consoleService;
     private final InstanceQueryService instanceQueryService;

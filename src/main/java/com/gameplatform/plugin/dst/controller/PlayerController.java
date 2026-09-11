@@ -36,7 +36,7 @@ import java.util.Map;
 @RequestMapping("/api/plugin/dst/players")
 @RequiredArgsConstructor
 @Validated
-public class PlayerController {
+public class PlayerController extends DstBaseController {
 
     private final DstPlayerService playerService;
     private final DstPlayerQueryService queryService;
