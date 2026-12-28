@@ -1,0 +1,118 @@
+# 构建并发布插件 JAR（GamePlatform PF4J 插件）
+#
+# 触发：
+#   - push 到 main / master：构建 + 测试 + 上传 artifact
+#   - pull_request：构建 + 测试
+#   - push tag v*：构建 + 测试 + 上传 artifact + 创建 GitHub Release（附 JAR）
+#   - workflow_dispatch：手动触发
+#
+# 依赖说明：GamePlatform SDK（gpm-parent / gpm-plugin / gpm-api）尚未发布到
+# Maven Central，因此这里检出公开的宿主仓库并从源码安装父 POM 与 SDK。
+# 宿主仓库默认跟随 main；如需固定版本，可把 PLATFORM_REF 改为 tag 或 commit。
+
+name: build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PLATFORM_REPO: hakiGithub/game_platform_manager
+  PLATFORM_REF: main
+  PLUGIN_JAR: target/plugin-dst-1.0.0.jar
+  PLUGIN_ARTIFACT: plugin-dst-jar
+
+jobs:
+  build:
+    name: Build plugin JAR
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout plugin
+        uses: actions/checkout@v4
+
+      - name: Checkout platform (SDK source)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PLATFORM_REPO }}
+          ref: ${{ env.PLATFORM_REF }}
+          path: .gpm-platform
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install platform parent POM and SDK
+        run: |
+          mvn -B -N -f .gpm-platform/backend/pom.xml install
+          mvn -B -f .gpm-platform/backend/sdk/pom.xml install -DskipTests
+
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build plugin JAR (with unit tests)
+        run: mvn -B clean package
+
+      - name: Verify JAR contents
+        run: |
+          test -s "$PLUGIN_JAR"
+          unzip -Z1 "$PLUGIN_JAR" | grep -qx 'plugin.properties'
+          unzip -Z1 "$PLUGIN_JAR" | grep -qx 'ui/index.html'
+          unzip -p "$PLUGIN_JAR" META-INF/MANIFEST.MF | grep -q 'Plugin-Id'
+          echo "JAR: $PLUGIN_JAR ($(du -h "$PLUGIN_JAR" | cut -f1))"
+
+      - name: Upload JAR artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PLUGIN_ARTIFACT }}
+          path: ${{ env.PLUGIN_JAR }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download JAR artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.PLUGIN_ARTIFACT }}
+          path: dist
+
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/*.jar --clobber

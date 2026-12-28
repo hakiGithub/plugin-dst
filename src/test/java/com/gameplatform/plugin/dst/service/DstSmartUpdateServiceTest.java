@@ -10,6 +10,7 @@ import com.gameplatform.plugin.service.InstanceQueryService;
 import com.gameplatform.plugin.task.TaskContext;
 import com.gameplatform.plugin.task.TaskResult;
 import com.gameplatform.plugin.task.TaskService;
+import com.gameplatform.plugin.task.TaskSubmitRequest;
 import com.gameplatform.plugin.task.TaskVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -101,7 +102,7 @@ class DstSmartUpdateServiceTest {
         TaskResult result = service.checkAndMaybeUpdate(taskContext, INSTANCE_ID);
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getMessage()).contains("已是最新版本");
-        verify(taskService, never()).submit(any());
+        verify(taskService, never()).submit(any(TaskSubmitRequest.class));
     }
 
     @Test
@@ -111,7 +112,7 @@ class DstSmartUpdateServiceTest {
         TaskResult result = service.checkAndMaybeUpdate(taskContext, INSTANCE_ID);
         assertThat(result.isSuccess()).isFalse();
         assertThat(result.getMessage()).contains("无法读取本地版本");
-        verify(taskService, never()).submit(any());
+        verify(taskService, never()).submit(any(TaskSubmitRequest.class));
     }
 
     @Test
@@ -122,7 +123,7 @@ class DstSmartUpdateServiceTest {
         TaskVO task = new TaskVO();
         task.setId("task-1");
         task.setStatus("COMPLETED");
-        when(taskService.submit(any())).thenReturn("task-1");
+        when(taskService.submit(any(TaskSubmitRequest.class))).thenReturn("task-1");
         when(taskService.getTask("task-1")).thenReturn(task);
         when(instanceQueryService.restartInstance(INSTANCE_ID)).thenReturn(true);
 
@@ -146,7 +147,7 @@ class DstSmartUpdateServiceTest {
         task.setId("task-1");
         task.setStatus("FAILED");
         task.setErrorMessage("steamcmd 超时");
-        when(taskService.submit(any())).thenReturn("task-1");
+        when(taskService.submit(any(TaskSubmitRequest.class))).thenReturn("task-1");
         when(taskService.getTask("task-1")).thenReturn(task);
 
         TaskResult result = service.checkAndMaybeUpdate(taskContext, INSTANCE_ID);
@@ -163,7 +164,7 @@ class DstSmartUpdateServiceTest {
         TaskResult result = service.checkAndMaybeUpdate(taskContext, INSTANCE_ID);
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getMessage()).contains("转入无人等待");
-        verify(taskService, never()).submit(any());
+        verify(taskService, never()).submit(any(TaskSubmitRequest.class));
         verify(instanceQueryService, never()).restartInstance(anyLong());
     }
 
@@ -178,7 +179,7 @@ class DstSmartUpdateServiceTest {
         TaskResult result = service.checkAndMaybeUpdate(taskContext, INSTANCE_ID);
         assertThat(result.isSuccess()).isTrue();
         assertThat(result.getMessage()).contains("转入无人等待");
-        verify(taskService, never()).submit(any());
+        verify(taskService, never()).submit(any(TaskSubmitRequest.class));
     }
 
     @Test
